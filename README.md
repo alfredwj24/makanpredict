@@ -193,23 +193,6 @@ Training saves one file — `models/price_classifier.pkl` — bundling the fitte
 - **Serialisation** — joblib
 - **Testing** — pytest
 
-## Common interview questions about this project
-
-**Why weighted F1 and not accuracy?**
-The classes are imbalanced — 63% of rows are `fair`. A model that blindly predicts `fair` scores 63% accuracy but is useless, and its weighted F1 is only 0.48. Weighted F1 averages the per-class F1 scores by how common each class is, so the model has to get the rarer `budget` and `premium` cases right to score well. Those are exactly the cases I care about — the prices that are off, not the ones that are normal.
-
-**What is data leakage and how did you prevent it?**
-Leakage is when a feature secretly carries the answer, so the test score looks great but the model flops in production. The obvious trap here is the price itself: the tier is *defined* by comparing price to the item's median, so if I fed price in, the model would just redo the arithmetic. I dropped it. The subtler trap is the location "price-level" features — I compute those from the data, so I fit them on the training split only and map them onto the test rows, never letting test data leak in. The 0.739 is on data the model never saw while fitting.
-
-**What does the SHAP waterfall plot tell you?**
-It breaks a single prediction into the exact contribution of each feature. For one egg listing at a wet market in Sarawak that came out `premium`, the waterfall showed the Sarawak location pushing it up the most, the item's price volatility adding more, and a couple of unit features pulling down slightly. So I can answer *why*, not just *what* — "premium mainly because it's East Malaysia, where groceries cost more." That's what turns a number into something a user trusts.
-
-**How would you retrain it if prices change next year?**
-One command per stage. Run `download_data.py` for the new months, `make_dataset.py` to clean and re-label — the tiers recompute automatically because they're relative to each item's *current* national median, so inflation doesn't break the labels — then `train.py` to refit and save a new `.pkl`. With several years of data I'd also add month/seasonality features. The code doesn't change; it's just fresh data through the same stages.
-
-**How does this connect to the API project?**
-`train.py` saves everything inference needs into one `.pkl`: the pipeline, the fitted feature reference, and the item catalog. The FastAPI project imports `predict_price_tier` and loads that file once at startup, then serves predictions from memory. The heavy work happens here, offline and once; the API just maps a JSON request to a dict response. Train once, serve many.
-
 ## License
 
 MIT — see [LICENSE](LICENSE). Price data © DOSM, licensed CC BY 4.0.
