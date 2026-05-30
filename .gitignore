@@ -1,0 +1,19 @@
+# Raw data stays local — reproduce via src/download_data.py (see README)
+data/raw/
+
+# Model artifacts (large; reproduce via `python -m src.train`)
+models/*.pkl
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# OS / editors
+.DS_Store
+.Rhistory
